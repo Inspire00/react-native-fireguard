@@ -1,6 +1,6 @@
 {
   "name": "react-native-fireguard",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "The easiest way to add secure Firebase authentication, protected routes, and role-based access control to your Expo React Native apps.",
   "main": "lib/commonjs/index.js",
   "module": "lib/module/index.js",
