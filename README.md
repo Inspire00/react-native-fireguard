@@ -5,20 +5,21 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-blue.svg)](https://reactnative.dev)
 
-> The easiest way to add **secure Firebase authentication**, **protected routes**, and **role-based access control** to your Expo React Native apps. Think Clerk — but for Firebase.
+> The easiest way to add **secure Firebase authentication**, **protected routes**, **role-based access control**, and **integrated Firestore/Storage instances** to your Expo React Native apps. Think Clerk — but built from the ground up for Firebase.
 
 ---
 
 ## Why FireGuard?
 
-Building auth in React Native with Firebase is repetitive, error-prone, and leaves security gaps. FireGuard solves this with a single package that gives you:
+Building authentication and database persistence in React Native with Firebase is repetitive, error-prone, and leaves security gaps. FireGuard solves this with a single unified ecosystem that gives you:
 
-- ✅ **Automatic route protection** — unauthenticated users are redirected immediately
-- ✅ **Role-based access control** — show/hide content based on user roles from Firestore
-- ✅ **Declarative components** — `<SignedIn>`, `<SignedOut>`, `<Protect>` just like Clerk
-- ✅ **Pre-built auth screens** — drop-in `<SignIn>` and `<SignUp>` components
-- ✅ **Security-first** — tokens never stored in state, server-side revocation detection
-- ✅ **Expo Router ready** — works seamlessly with file-based routing
+- ✅ **Automatic route protection** — unauthenticated users are redirected immediately.
+- ✅ **Role-based access control** — show/hide content based on user roles stored in Firestore.
+- ✅ **Single-point initialization** — `db` (Firestore) and `storage` (Firebase Storage) are initialized inside the provider and exposed via hooks. You effortlessly post and retrieve data to your databases. No more double-initialization bugs!
+- ✅ **Declarative components** — `<SignedIn>`, `<SignedOut>`, `<Protect>` just like Clerk.
+- ✅ **Beautiful, ultra-customizable auth screens** — fully skinnable drop-in `<SignIn>` and `<SignUp>` components with support for logos, themes, custom labels, and legal disclosures.
+- ✅ **Security-first design** — tokens never stored in state, server-side revocation detection out of the box.
+- ✅ **Expo Router ready** — works seamlessly with file-based routing.
 
 ---
 
@@ -26,7 +27,6 @@ Building auth in React Native with Firebase is repetitive, error-prone, and leav
 
 ```bash
 npm install react-native-fireguard
-```
 
 ### Install peer dependencies
 
@@ -70,18 +70,191 @@ export default function RootLayout() {
 }
 ```
 
-### 2. Add a login screen
+### 2. Add a fully customized login screen
+Using the new v1.3.0 customization layout engine, match your branding perfectly:
 
 ```jsx
 // app/(auth)/login.jsx
+import { useRouter } from "expo-router";
+import { Text, TouchableOpacity, View } from "react-native";
 import { SignIn } from "react-native-fireguard";
 
 export default function LoginScreen() {
-  return <SignIn />;
+  const router = useRouter();
+
+  return (
+    <SignIn
+      // ── BRANDING ─────────────────────────────────────────────
+      appName="GigWallet"
+      subtitleText="Sign in to continue"
+
+      // ── COLORS — all inside theme={{}} ────────────────────────
+      theme={{
+        primaryColor:         "#059669",   // button background
+        backgroundColor:      "#C1E899",   // screen background
+        textColor:            "brown",     // heading color
+        subtextColor:         "brown",     // subtitle + placeholder
+        inputBorderColor:     "brown",     // input border
+        inputBackgroundColor: "#E6F0DC",   // input fill
+        buttonTextColor:      "red",       // button text color
+        linkColor:            "#007AFF",   // "Sign Up" toggle link
+        legalColor:           "#5a6a4a",   // legal text color
+        legalLinkColor:       "#059669",   // T&C and Privacy link color
+      }}
+
+      // ── INPUT PLACEHOLDERS — NOT inside theme ─────────────────
+      emailPlaceholder="Enter your email address"
+      passwordPlaceholder="Enter your password"
+
+      // ── BUTTON TEXT — note lowercase 's', NOT inside theme ────
+      submitButtonText="Log In"
+
+      // ── TOGGLE — boolean true, NOT a string, NOT inside theme ─
+      showToggle={true}
+
+      // ── LEGAL LINKS — NOT inside theme ───────────────────────
+      // Option A: opens in browser
+      termsUrl="https://gigwallet.com/terms"
+      privacyUrl="https://gigwallet.com/privacy"
+      // Option B: navigate to internal screen (use instead of URLs)
+      // onTermsPress={() => router.push("/terms")}
+      // onPrivacyPress={() => router.push("/privacy")}
+
+      // Override the link labels (optional — these are the defaults)
+      termsText="Terms & Conditions"
+      privacyText="Privacy Policy"
+
+      // Override the sign-up sentence shown on the sign-up screen
+      legalText="By creating an account you agree to our "
+
+      // ── FOOTER — must be JSX, NOT a plain string ──────────────
+      footer={
+        <View style={{ alignItems: "center", gap: 8 }}>
+          <TouchableOpacity onPress={() => router.push("/forgot-password")}>
+            <Text style={{ color: "#059669", fontSize: 14, textDecorationLine: "underline" }}>
+              Forgot your password?
+            </Text>
+          </TouchableOpacity>
+          <Text style={{ color: "#5a6a4a", fontSize: 12, textAlign: "center" }}>
+            Having trouble?{" "}
+            <Text
+              style={{ color: "#059669", fontWeight: "600" }}
+              onPress={() => router.push("/support")}
+            >
+              Contact Support
+            </Text>
+          </Text>
+        </View>
+      }
+
+      // ── CALLBACK ──────────────────────────────────────────────
+      onSuccess={() => router.replace("/(tabs)")}
+    />
+  );
+}
+```
+### What goes WHERE — the golden rule
+```jsx
+theme={{              ← ONLY colors and visual styles go here
+  primaryColor
+  backgroundColor
+  textColor
+  subtextColor
+  inputBorderColor
+  inputBackgroundColor
+  buttonTextColor
+  linkColor
+  legalColor
+  legalLinkColor
+}}
+
+                      ← Everything else goes DIRECTLY on <SignIn>
+appName
+subtitleText
+emailPlaceholder
+passwordPlaceholder
+submitButtonText      ← lowercase 's'
+showToggle={true}     ← boolean, NOT "true"
+termsUrl
+privacyUrl
+termsText
+privacyText
+legalText
+footer={<JSX />}      ← JSX element, NOT a plain string
+onSuccess
+
+```
+### How legal terms appear on screen
+### On the Sign Up screen — shows a consent sentence:
+```
+By creating an account you agree to our Terms & Conditions and Privacy Policy.
+
+```
+### On the Sign In screen — shows two tappable links side by side:
+```
+Terms & Conditions  ·  Privacy Policy
+```
+They appear automatically as soon as you pass termsUrl or privacyUrl. No extra setup needed.
+
+### Default values reference
+
+```jsx
+### Prop              Default if you don't pass it
+appName               heading shows "Welcome Back" / "Create Account"
+subtitleText          "Sign in to continue" / "Sign up to get started"
+emailPlaceholder      "Email"
+passwordPlaceholder   "Password"
+submitButtonText      "Sign In" / "Create Account"
+showToggle             true
+termsText             "Terms & Conditions"
+privacyText           "Privacy Policy"
+legalText             "By creating an account you agree to our"
+theme.primaryColor    #111111 (black)
+theme.backgroundColor #ffffff (white)
+theme.buttonTextColor #ffffff (white)
+theme.linkColor       #007AFF (blue)
+```
+
+
+### 3. Handle Database operations & Protect Screens
+Use the new db property or the shortcut hook useFirestore() to read/write documents without writing boilerplate initialization logic.
+```jsx
+// app/(tabs)/profile.jsx
+import { Alert, Text, TouchableOpacity, View } from "react-native";
+import { collection, addDoc, Timestamp } from "firebase/firestore";
+import { useAuth, useFirestore } from "react-native-fireguard";
+
+export default function EventForm() {
+  const { user } = useAuth();
+  const db = useFirestore(); // Instantly access the shared Firestore instance
+
+  const handleSave = async () => {
+    if (!user) return Alert.alert("Error", "Not signed in");
+
+    try {
+      await addDoc(collection(db, "gigwallet"), {
+        userEmail: user.email,
+        eventName: "FNB Dinner Set",
+        createdAt: Timestamp.now(),
+      });
+      Alert.alert("Success 🎉", "Saved directly to global instance!");
+    } catch (err) {
+      Alert.alert("Error", err.message);
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 20 }}>
+      <Text>User: {user?.email}</Text>
+      <TouchableOpacity onPress={handleSave} style={{ backgroundColor: "#059669", padding: 12 }}>
+        <Text style={{ color: "white" }}>Save Event</Text>
+      </TouchableOpacity>
+    </View>
+  );
 }
 ```
 
-### 3. Protect your screens
+### 4. Protect your screens
 
 ```jsx
 // app/(tabs)/home.jsx
@@ -126,16 +299,16 @@ export default function HomeScreen() {
 
 FireGuard works best with this Expo Router folder structure:
 
-```
+```jsx
 app/
 ├── _layout.jsx          ← FirebaseAuthProvider + RouteGuard
 ├── (auth)/
 │   ├── _layout.jsx      ← Public screens (no guard)
-│   └── login.jsx        ← Login/signup screen
+│   └── login.jsx        ← Configured `<SignIn />` container
 ├── (tabs)/
-│   ├── _layout.jsx      ← Protected tab navigator
-│   ├── home.jsx         ← Protected home screen
-│   ├── profile.jsx      ← Protected profile screen
+│   ├── _layout.jsx      ← Bottom tabs wrapper (Role visibility toggle hook)
+│   ├── home.jsx or index.jsx   ← Protected home screen
+│   ├── profile.jsx      ← Protected profile screen you can put the db querying components in here
 │   └── admin.jsx        ← Admin-only tab (hidden for regular users)
 └── (admin)/
     ├── _layout.jsx      ← Admin stack navigator
@@ -152,11 +325,37 @@ The root provider. Wrap your entire app with this.
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `config` | `FirebaseOptions` | ✅ | — | Your Firebase config object |
+| `config` | `FirebaseOptions` | ✅ | — | Your Firebase SDK config object/credentials |
 | `roleCollection` | `string` | ❌ | `"users"` | Firestore collection name for user roles |
 | `requireEmailVerification` | `boolean` | ❌ | `false` | Treat unverified emails as signed out |
 | `onTokenError` | `(error: Error) => void` | ❌ | — | Called when token refresh fails |
 | `onSignOut` | `() => void` | ❌ | — | Called after sign out |
+| `storageEnabled` | `boolean` | ❌ | true | Automatically provisions an accessible Storage bucket manager instance |
+| `storageBucket` | `string` | ❌ | — | Set custom unique URL overrides for Storage buckets |
+| `onSignOut` | `() => void` | ❌ | — | Called after sign out |
+
+
+### `<SignIn> & <SignUp>`
+
+Highly customizable pre-built templates bundled with reactive dynamic input states.
+
+| Prop | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| `appName` | `string` | ❌ | `heading shows "Welcome Back" / "Create Account"` | Large title header branding string |
+| `subtitleText` | `string` | ❌ | `""Sign in to continue" / "Sign up to get started""` | Explanatory description layout under your brand label |
+| `logo` | `ImageSourcePropType` | ❌ | - | Local asset require map pointer target reference |
+| `theme` | `ThemeObject` | ❌ | — | Deep styling layout values (primaryColor, backgroundColor, textColor, etc.) |
+| `emailPlaceholder` | `string` | ❌ | `"Email"` | Interactive placeholder formatting values inside text boxes |
+| `passwordPlaceholder` | `string` | ❌ | `"Password"` | Input mask tracking instructions |
+| `submitButtonText` | `string` | ❌ | `"SignIn"` | Click text displayed over central execution layout component |
+| `showToggle` | `boolean` | ❌ | `"true"` | Allows flipping visibility views toggles on text entries |
+| `termsUrl` | `string` | ❌ | - | Terms/Usage target hyperlink destination parameters |
+| `privacyUrl` | `string` | ❌ | - | Privacy page url |
+| `showToggle` | `boolean` | ❌ | `"true"` | Allows flipping visibility views toggles on text entries |
+| `onTermsPress` | `method` | ❌ | `"default"` | Option B if you want users to be routed to the terms screen in the app |
+| `onPrivacyPress` | `method` | ❌ | `"default"` | Option B if you want users to be routed to the privacy screen in the app |
+| `footer` | `ReactNode` | ❌ | - | Deep custom injected block element located beneath central UI card flows |
+
 
 ```jsx
 <FirebaseAuthProvider
@@ -165,6 +364,9 @@ The root provider. Wrap your entire app with this.
   requireEmailVerification={false}
   onTokenError={(err) => console.warn('Token error:', err.message)}
   onSignOut={() => console.log('User signed out')}
+  db={dbRef.current}
+  storage={storageRef.current}
+  sendPasswordReset={()=>console.log('Password reset email sent')}
 >
   ...
 </FirebaseAuthProvider>
@@ -193,8 +395,8 @@ Automatically redirects unauthenticated users to your login screen and authentic
   <Slot />
 </RouteGuard>
 ```
-
 ---
+
 
 ### `<SignedIn>`
 
@@ -299,20 +501,34 @@ Pre-built sign-up form.
 ```
 
 ---
-
-### `useAuth()`
-
-The main hook. Access auth state from any component inside `<FirebaseAuthProvider>`.
+### Hooks Ecosystem
+`useAuth()`
+Access the current state tracking reference parameters instantly across functional tree children.
 
 ```jsx
 const {
-  user,       // SafeUser | null — sanitized user object
-  role,       // string | null — user's role from Firestore
-  isLoaded,   // boolean — true once auth state is confirmed
-  isSignedIn, // boolean — true if user is authenticated (derived)
-  signOut,    // () => Promise<void>
-  getIdToken, // (forceRefresh?: boolean) => Promise<string | null>
+  user,           // Sanitized user properties dictionary
+  role,           // Extracted matching document field value string mapping reference
+  isLoaded,       // Boolean verification confirming initialization ready states
+  db,             // Global safe Firestore tracking engine connection instance
+  storage,        // Configured cloud file system instance pipeline reference
+  signOut,        // Sign-out action wrapper 
+  getIdToken      // Fetches fresh token credentials for external API authorizations
 } = useAuth();
+
+```
+### useFirestore()
+Direct context utility shortcut retrieval mapping shortcut.
+```jsx
+import { useFirestore } from "react-native-fireguard";
+const db = useFirestore();
+```
+### useStorage()
+Direct reference shortcut hook for handling asset persistence tasks.
+```jsx
+import { useStorage } from "react-native-fireguard";
+const storage = useStorage();
+
 ```
 
 #### `user` object properties
